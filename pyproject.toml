@@ -1,0 +1,14 @@
+[project]
+name = "fly-in"
+version = "0.1.0"
+description = "Fly-in Python project"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flake8",
+    "mypy",
+    "pygame",
+]
+
+[tool.uv]
+package = false
