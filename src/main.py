@@ -12,6 +12,7 @@ def main() -> None:
     try:
         parse = Parse(map_file)
         parse.parse()
+        print("passou")
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)
