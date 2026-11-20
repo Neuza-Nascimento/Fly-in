@@ -1,6 +1,7 @@
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from enum import Enum
-from typing import Optional
+from typing import Optional, Any
+from typing_extensions import Self
 
 
 class TypeZone(str, Enum):
@@ -30,11 +31,64 @@ class Map(BaseModel):
     zones: dict[str, Hub]
     start_hub: Hub
     end_hub: Hub
-    conections: list[Connection]
+    connections: list[Connection]
 
-    
+    @model_validator(mode="before")
+    @classmethod
+    def transform_data(cls, data) -> dict[str, Any]:
+        from parser import Parse
+
+        if isinstance(data, Parse):
+            return {
+                "number_drones": data.number_drones,
+                "zones": data.zones,
+                "start_hub": data.start_hub,
+                "end_hub": data.end_hub,
+                "connections": data.conections,
+            }
+
+    @model_validator(mode="after")
+    def validate_map(self) -> Self:
+
+        def get_neighbor(connection: Connection, zone: str) -> Hub | None:
+            hub1: Hub = connection.hub1
+            hub2: Hub = connection.hub2
+            if zone == hub1.name:
+                return hub2
+            if zone == hub2.name:
+                return hub1
+            return None
+
+        def find_path() -> bool:
+            zones_visted: list[Hub] = [self.start_hub]
+            next_zones: list[Hub] = [self.start_hub]
+
+            while next_zones:
+                zone: Hub = next_zones.pop(0)
+
+                if zone == self.end_hub:
+                    return True
+
+                for connection in self.connections:
+                    neighbor: Hub | None = get_neighbor(connection, zone.name)
+
+                    if neighbor and neighbor not in zones_visted:
+                        if neighbor.type_zone != TypeZone.BLOCKED:
+                            zones_visted.append(neighbor)
+                            next_zones.append(neighbor)
+
+            return False
+
+        if (self.end_hub.type_zone == TypeZone.BLOCKED
+                or self.start_hub.type_zone == TypeZone.BLOCKED):
+            raise ParseError("Start_hub and end_hub cannot be blocked zones")
+
+        if find_path() is False:
+            raise ParseError("There must be a path")
+
+        return self
+
 
 class ParseError(Exception):
     def __init__(self, message: str = "Unknown parse error") -> None:
         super().__init__(message)
-

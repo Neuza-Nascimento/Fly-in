@@ -1,5 +1,6 @@
 import sys
 from parser import Parse, ParseError
+from models import Map
 
 
 def main() -> None:
@@ -12,7 +13,8 @@ def main() -> None:
     try:
         parse = Parse(map_file)
         parse.parse()
-        print("passou")
+        map = Map.model_validate(parse)
+        print(map)
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)

@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
     "flake8",
+    "flake8-pyproject>=1.2.4",
     "mypy",
     "pydantic>=2.14.4",
     "pygame",
@@ -13,3 +14,11 @@ dependencies = [
 
 [tool.uv]
 package = false
+
+[tool.flake8]
+exclude = [
+    ".venv",
+    "venv",
+    "__pycache__",
+    ".git"
+]
