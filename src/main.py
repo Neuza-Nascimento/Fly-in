@@ -1,5 +1,5 @@
 import sys
-from parsing import Parse, ParseError
+from parser import Parse, ParseError
 
 
 def main() -> None:
@@ -17,7 +17,7 @@ def main() -> None:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)
     except ParseError as e:
-        print(f"Error parsing map file: {e}")
+        print(f"Error parsing map file - {e}")
         sys.exit(1)
 
 

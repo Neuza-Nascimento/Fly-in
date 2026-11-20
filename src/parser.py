@@ -1,35 +1,5 @@
-from pydantic import BaseModel, Field, model_validator
-from enum import Enum
-from typing import Literal, Optional
-from typing_extensions import Self
+from models import Hub, TypeZone, Connection, ParseError
 import re
-
-
-class TypeZone(str, Enum):
-    NORMAL = "normal"
-    PRIORITY = "priority"
-    RESTRICTED = "restricted"
-    BLOCKED = "blocked"
-
-
-class Hub(BaseModel):
-    name: str
-    coord_x: int
-    coord_y: int
-    type: TypeZone
-    max_drones: int = Field(ge=1)
-    color: Optional[str]
-
-
-class Connection(BaseModel):
-    hub1: Hub
-    hub2: Hub
-    max_link: int
-
-
-class ParseError(Exception):
-    def __init__(self, message: str = "Unknown parse error") -> None:
-        super().__init__(message)
 
 
 class Parse:
@@ -57,111 +27,121 @@ class Parse:
         try:
             file: str = self._open_file(self.name_file)
 
-            lines: list[str] = file.splitlines()
-            lines_filtered = [
-                clean_line
-                for line in lines
-                if line is not None and (clean_line := line.strip()) and not
-                clean_line.startswith("#")
-            ]
+            numbered: list[tuple[int, str]] = []
+            for num, raw in enumerate(file.splitlines(), start=1):
+                text = raw.strip()
+                if text and not text.startswith("#"):
+                    numbered.append((num, text))
 
-            if lines_filtered[0].startswith("nb_drones:"):
-                self._parse_drones(lines_filtered[0])
+            if not numbered:
+                raise ParseError("Empty file or one containing only comments")
+
+            if numbered[0][1].startswith("nb_drones:"):
+                self._parse_drones(numbered[0][1], numbered[0][0])
             else:
                 raise ParseError("nb_drones must be the first declaration.")
 
-            for i, line in enumerate(lines_filtered[1:]):
+            for i, line in numbered[1:]:
                 if (line.startswith("start_hub:") or line.startswith("hub:")
                         or line.startswith("end_hub:")):
-                    self._parse_line(line, self._parse_hub, i)
+                    self._parse_line(line, self._parse_hub, i,
+                                     ("color", "max_drones", "zone"))
                 elif line.startswith("connection:"):
-                    self._parse_line(line, self._parse_conecction, i)
+                    self._parse_line(line, self._parse_conecction, i,
+                                     ("max_link_capacity",))
                 else:
                     raise ParseError(f"Error Syntax: line {i} invalid: {line}")
+
             self._verify_map()
         except ParseError as e:
             raise ParseError(e)
         except FileNotFoundError:
             raise FileNotFoundError(f"File {self.name_file} not found")
 
-    def _parse_line(self, line: str, func: callable, n: int) -> None:
+    def _parse_line(self, line: str, func: callable, n: int,
+                    meta_keys: tuple) -> None:
         meta_filter = re.search(r'\[(.*?)\]', line)
         meta_str = meta_filter.group(1) if meta_filter else ""
-        meta_dict = self._parse_metadata(meta_str)
+        meta_dict = self._parse_metadata(meta_str, n, meta_keys)
         base_line: str = re.sub(r'\[.*?\]\s*', '', line).strip()
         func(base_line, meta_dict, n)
 
-    def _parse_metadata(self, metadata: str) -> dict:
+    def _parse_metadata(self, metadata: str, line: int, keys: tuple) -> dict:
         if not metadata:
             return {}
         meta_dict = {}
         for i in metadata.split():
             if '=' in i:
                 key, value = i.split("=", 1)
+                if key in meta_dict:
+                    raise ParseError(f"Error in line {line}: "
+                                     f"duplicate metadata key '{key}'")
+                if not value:
+                    raise ParseError(f"Error in line {line}: "
+                                     "Missing value for metadata key '{key}'")
+                if key not in keys:
+                    raise ParseError(f"Error in line {line}: "
+                                     f"Unknown metadata key '{key}'")
                 meta_dict[key] = value
             else:
                 raise ParseError("Error syntax: must be '[key=value]'")
         return meta_dict
 
-    def _parse_drones(self, content: str) -> None:
+    def _parse_drones(self, content: str, line: int) -> None:
         try:
             self.number_drones = int(content.split(":")[1].strip())
         except ValueError:
-            raise ParseError("Invalid nb_drones format.")
+            raise ParseError(f"line {line}: Invalid nb_drones format.")
         if self.number_drones <= 0:
-            raise ParseError("Number drones must be positive")
+            raise ParseError(f"line {line}: Number drones must be positive")
 
     def _parse_hub(self, data: str, metadata: dict, line: int) -> None:
         content: list[str] = data.split(" ")
         if len(content) != 4:
             raise ParseError(f"Error in line {line}: format invalid")
 
+        hub: dict = {}
         type_hub = content[0]
-        name_zone = content[1]
+        hub["name"] = content[1]
 
-        if '-' in name_zone:
+        if '-' in hub["name"]:
             raise ParseError(f"Error in line {line}: hifen is forbidden")
 
-        if name_zone in self.zones:
+        if hub["name"] in self.zones:
             raise ParseError(f"Error in line {line}: zone"
                              "'{name_zone}' exists")
 
         try:
-            posx, posy = int(content[2]), int(content[3])
+            hub["coord_x"], hub["coord_y"] = int(content[2]), int(content[3])
         except ValueError:
             raise ParseError(f"Error in line {line}: coordenates must be int")
 
         max_drones_str = metadata.get("max_drones")
-        max_drones = 1
+        hub["max_drones"] = 1
         if max_drones_str:
             try:
-                max_drones = int(max_drones_str)
+                hub["max_drones"] = int(max_drones_str)
             except ValueError:
                 raise ParseError(
                     f"Error in line {line}: max_drones must be int")
 
-        if max_drones < 1:
+        if hub["max_drones"] < 1:
             raise ParseError(
                 f"Error in line {line}: max_drones must be positive")
 
         if type_hub in ("start_hub:", "end_hub:"):
-            max_drones: int = self.number_drones
+            hub["max_drones"] = self.number_drones
 
-        type_zone = metadata.get("zone", "normal")
+        hub["type_zone"] = metadata.get("zone", "normal")
 
-        if type_zone not in {item.value for item in TypeZone}:
+        if hub["type_zone"]not in {item.value for item in TypeZone}:
             raise ParseError(f"Error in line {line}: invalid type zone")
 
-        color_zone = metadata.get("color", "black")
+        hub["color"] = metadata.get("color", "black")
         zone = Hub(
-            name=name_zone,
-            coord_x=posx,
-            coord_y=posy,
-            type=type_zone,
-            max_drones=max_drones,
-            color=color_zone
+           **hub
         )
-        self.zones[name_zone] = zone
+        self.zones[hub["name"]] = zone
 
         if type_hub == "start_hub:":
             if self.start_hub:
