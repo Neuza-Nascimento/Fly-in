@@ -11,7 +11,7 @@ from collections import defaultdict
 # Um drone em voo não ocupa nenhuma zona.
 
 
-class Pathfinder:
+class PathFinder:
     def __init__(self, start_hub: Hub, end_hub: Hub,
                  connections: list[Connection], zones: dict[str, Hub]) -> None:
         self.zones: dict[str, Hub] = zones
@@ -21,8 +21,10 @@ class Pathfinder:
         # self.moviments: dict[drone_id, list[tuple[from, to, turn, duraction(1/2)]]]
         # self.moviments: dict[str, list[tuple[str, str, int, int]]] = []
         self.map: dict[str, list] = self._build_map()
+        # self.reservation_zones: dict[tuple[name_zona, turn], n_drones]
         self.reservation_zones: dict[tuple[str, int], int] = defaultdict(int)
-        self.reservation_connections: dict[tuple[str, int], int] = defaultdict(int)
+        self.reservation_connections: dict[tuple[str, int], int] = defaultdict(
+            int)
         self.capacities_connections: dict = {}
         self.capacities_zones: dict = {}
         self._init_capacities()
@@ -52,6 +54,7 @@ class Pathfinder:
         return (zone1, zone2) if zone1 < zone2 else (zone2, zone1)
 
     def _init_capacities(self) -> None:
+
         for connection in self.connections:
             key: tuple[str, str] = self._get_key(
                 connection.hub1.name, connection.hub2.name)
@@ -60,6 +63,25 @@ class Pathfinder:
         for key, value in self.zones.items():
             self.capacities_zones[key] = value.max_drones
 
-    
+    def has_zone_room(self, zone: Hub, turn: int) -> bool:
+        if zone == self.start_hub or zone == self.end_hub:
+            return True
+        elif (self.reservation_zones[(zone.name, turn)] <
+              self.capacities_zones[(zone.name, turn)]):
+            return True
+        return False
 
-    
+    def has_link_room(self, a, b, turn: int) -> bool:
+
+        pair: tuple[str, str] = self._get_key(a, b)
+
+        return (self.reservation_connections[(pair, turn)] <
+                self.capacities_connections[(pair, turn)])
+
+    def reserve_zone(self, zone: str, first: int, last: int) -> None:
+        if zone == self.start_hub.name or zone == self.end_hub.name:
+            return
+        else:
+            for turn in range(first, last + 1):
+                self.reservation_zones[(zone, turn)] = self.reservation_zones[(zone, turn)] + 1
+
