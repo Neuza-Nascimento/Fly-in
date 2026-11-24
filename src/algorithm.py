@@ -1,5 +1,5 @@
 from models import Map, Hub, Connection
-from pathfinder import Pathfinder
+from pathfinder import PathFinder
 
 
 class Algorithm:
@@ -12,7 +12,7 @@ class Algorithm:
         self.pos_drones: list[dict[str, str]] = []
         self.state_hub_connections: list[dict[str, int]] = []
         self.current_turn: int = 0
-        self.pathfinder = Pathfinder(map.start_hub, map.end_hub,
+        self.pathfinder = PathFinder(map.start_hub, map.end_hub,
                                      map.connections, self.zones)
 
     def run(self) -> None:

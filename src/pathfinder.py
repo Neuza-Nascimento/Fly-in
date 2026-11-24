@@ -66,10 +66,8 @@ class PathFinder:
     def has_zone_room(self, zone: Hub, turn: int) -> bool:
         if zone == self.start_hub or zone == self.end_hub:
             return True
-        elif (self.reservation_zones[(zone.name, turn)] <
-              self.capacities_zones[(zone.name, turn)]):
-            return True
-        return False
+        return (self.reservation_zones[(zone.name, turn)] <
+                self.capacities_zones[(zone.name, turn)])
 
     def has_link_room(self, a, b, turn: int) -> bool:
 
@@ -83,5 +81,9 @@ class PathFinder:
             return
         else:
             for turn in range(first, last + 1):
-                self.reservation_zones[(zone, turn)] = self.reservation_zones[(zone, turn)] + 1
+                key = (zone, turn)
+                self.reservation_zones[key] = self.reservation_zones[key] + 1
 
+    def reserve_link(self, a: Hub, b: Hub, turn: int) -> None:  
+        key: tuple[str, str] = (self._get_key(a.name, b.name), turn)
+        self.reservation_connections[key] += 1
