@@ -1,6 +1,7 @@
 import sys
 from parser import Parse, ParseError
 from models import Map
+from algorithm import Algorithm
 
 
 def main() -> None:
@@ -14,7 +15,8 @@ def main() -> None:
         parse = Parse(map_file)
         parse.parse()
         map = Map.model_validate(parse)
-        print(map)
+        algorithm = Algorithm(map)
+        algorithm.run()
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)

@@ -1,4 +1,5 @@
 from models import Hub, TypeZone, Connection, ParseError
+from typing import Callable
 import re
 
 
@@ -7,8 +8,8 @@ class Parse:
         self.name_file: str = name
         self.number_drones = 0
         self.zones: dict[str, Hub] = {}
-        self.start_hub: Hub = None
-        self.end_hub: Hub = None
+        self.start_hub: Hub | None = None
+        self.end_hub: Hub | None = None
         self.conections: list[Connection] = []
         self.duplicated_connections: list[tuple[str, str]] = []
 
@@ -54,11 +55,11 @@ class Parse:
 
             self._verify_map()
         except ParseError as e:
-            raise ParseError(e)
+            raise ParseError(f'Error {e}')
         except FileNotFoundError:
             raise FileNotFoundError(f"File {self.name_file} not found")
 
-    def _parse_line(self, line: str, func: callable, n: int,
+    def _parse_line(self, line: str, func: Callable, n: int,
                     meta_keys: tuple) -> None:
         meta_filter = re.search(r'\[(.*?)\]', line)
         meta_str = meta_filter.group(1) if meta_filter else ""
@@ -82,6 +83,7 @@ class Parse:
                 if key not in keys:
                     raise ParseError(f"Error in line {line}: "
                                      f"Unknown metadata key '{key}'")
+
                 meta_dict[key] = value
             else:
                 raise ParseError("Error syntax: must be '[key=value]'")
@@ -160,8 +162,8 @@ class Parse:
             raise ParseError(f"Error in line {line}: format invalid")
 
         try:
-            connection: str = content[1]
-            z1, z2 = connection.split("-", 1)
+            res: str = content[1]
+            z1, z2 = res.split("-", 1)
         except ValueError:
             raise ParseError(f"Error in line {line}: connection invalid")
 
@@ -173,7 +175,8 @@ class Parse:
             raise ParseError(f"Error in line {line}:"
                              "The connection must have two different zones.")
 
-        pair: tuple[str, str] = tuple(sorted((z1, z2)))
+        a, b = sorted((z1, z2))
+        pair: tuple[str, str] = (a, b)
         if pair in self.duplicated_connections:
             raise ParseError(f"Error in line {line}: connection duplicated")
         self.duplicated_connections.append(pair)

@@ -1,0 +1,65 @@
+from models import Hub, Connection, TypeZone, Drone
+from collections import defaultdict
+
+# Um turno é uma linha do output (turno 1, 2, 3...).
+# Um movimento que parte no turno t com duração d chega no turno t + d - 1.
+# Duração 1: parte e chega no mesmo turno.
+# Duração 2: no turno t está na conexão, e chega no turno t + 1.
+# O movimento seguinte só pode partir a partir do turno chegada + 1.
+# A conexão só fica ocupada no turno t. No turno em que o drone chega, a conexão já está livre.
+# A zona de destino fica ocupada desde o turno de chegada até ao turno anterior ao da partida seguinte.
+# Um drone em voo não ocupa nenhuma zona.
+
+
+class Pathfinder:
+    def __init__(self, start_hub: Hub, end_hub: Hub,
+                 connections: list[Connection], zones: dict[str, Hub]) -> None:
+        self.zones: dict[str, Hub] = zones
+        self.start_hub: Hub = start_hub
+        self.end_hub: Hub = end_hub
+        self.connections: list[Connection] = connections
+        # self.moviments: dict[drone_id, list[tuple[from, to, turn, duraction(1/2)]]]
+        # self.moviments: dict[str, list[tuple[str, str, int, int]]] = []
+        self.map: dict[str, list] = self._build_map()
+        self.reservation_zones: dict[tuple[str, int], int] = defaultdict(int)
+        self.reservation_connections: dict[tuple[str, int], int] = defaultdict(int)
+        self.capacities_connections: dict = {}
+        self.capacities_zones: dict = {}
+        self._init_capacities()
+
+    def _build_map(self) -> dict[str, list]:
+        map: dict[str, list] = {name: [] for name in self.zones.keys()}
+
+        for connection in self.connections:
+            zone1: Hub = connection.hub1
+            zone2: Hub = connection.hub2
+            capacity: int = connection.max_link
+
+            if zone1.type_zone == "blocked" or zone2.type_zone == "blocked":
+                continue
+
+            map[zone1.name].append(
+                (zone2.name, self._get_entry_cost(zone2), capacity))
+            map[zone2.name].append(
+                (zone1.name, self._get_entry_cost(zone1), capacity))
+
+        return map
+
+    def _get_entry_cost(self, zone: Hub) -> int:
+        return 2 if zone.type_zone == TypeZone.RESTRICTED else 1
+
+    def _get_key(self, zone1: str, zone2: str) -> tuple[str, str]:
+        return (zone1, zone2) if zone1 < zone2 else (zone2, zone1)
+
+    def _init_capacities(self) -> None:
+        for connection in self.connections:
+            key: tuple[str, str] = self._get_key(
+                connection.hub1.name, connection.hub2.name)
+            self.capacities_connections[key] = connection.max_link
+
+        for key, value in self.zones.items():
+            self.capacities_zones[key] = value.max_drones
+
+    
+
+    

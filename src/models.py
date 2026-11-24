@@ -26,6 +26,12 @@ class Connection(BaseModel):
     max_link: int
 
 
+class Drone(BaseModel):
+    id: int
+    current_zone: Hub
+    path: list[str]
+
+
 class Map(BaseModel):
     number_drones: int
     zones: dict[str, Hub]
@@ -46,6 +52,7 @@ class Map(BaseModel):
                 "end_hub": data.end_hub,
                 "connections": data.conections,
             }
+        return {}
 
     @model_validator(mode="after")
     def validate_map(self) -> Self:
