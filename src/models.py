@@ -41,7 +41,7 @@ class Map(BaseModel):
 
     @model_validator(mode="before")
     @classmethod
-    def transform_data(cls, data) -> dict[str, Any]:
+    def transform_data(cls, data: Any) -> dict[str, Any]:
         from parser import Parse
 
         if isinstance(data, Parse):

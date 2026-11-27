@@ -6,8 +6,8 @@ MAIN = src/main.py
 SUBDIR = src
 CACHE = __pycache__ .mypy_cache \
 
-# ARGS ?= maps/easy/01_linear_path.txt
-ARGS ?= maps/easy/teste.txt
+ARGS ?= maps/easy/01_linear_path.txt
+# ARGS ?= maps/easy/teste.txt
 # ARGS ?= maps/easy/02_simple_fork.txt
 # ARGS ?= maps/easy/03_basic_capacity.txt
 # ARGS ?= maps/medium/01_dead_end_trap.txt

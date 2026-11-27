@@ -16,4 +16,4 @@ class Algorithm:
                                      map.connections, self.zones)
 
     def run(self) -> None:
-        self.pathfinder._build_map()
+        self.pathfinder.find_path()

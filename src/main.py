@@ -14,7 +14,7 @@ def main() -> None:
     try:
         parse = Parse(map_file)
         parse.parse()
-        map = Map.model_validate(parse)
+        map: Map = Map.model_validate(parse)
         algorithm = Algorithm(map)
         algorithm.run()
     except FileNotFoundError:
