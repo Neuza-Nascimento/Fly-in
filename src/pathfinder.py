@@ -82,6 +82,16 @@ class PathFinder:
             self._get_key(a, b), turn)
         self.reservation_connections[key] += 1
 
+    def reserve_path(self, path: list[tuple[str, int]]) -> None:
+        for z1, z2 in zip(path, path[1:]):
+            zone_a, turn_a = z1
+            zone_b, turn_b = z2 
+            if zone_a == zone_b:
+                self.reserve_zone(zone_a, turn_a, turn_b)
+            else:
+                self.reserve_link(zone_a, zone_b, turn_b)
+                self.reserve_zone(zone_b, turn_b, turn_b)
+
     def find_path(self, max_turns: int) -> tuple[list[tuple[str, int]], int]:
         parents: dict = {}
         queque: list[tuple[float, int, tuple[str, int], str]] = [

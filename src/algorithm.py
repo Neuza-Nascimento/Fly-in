@@ -16,4 +16,6 @@ class Algorithm:
                                      map.connections, self.zones)
 
     def run(self) -> None:
-        self.pathfinder.find_path(2 * len(self.zones) + self.number_drones)
+        for _ in range(2):
+            path = self.pathfinder.find_path(2 * len(self.zones) + self.number_drones)
+            self.pathfinder.reserve_path(path)
