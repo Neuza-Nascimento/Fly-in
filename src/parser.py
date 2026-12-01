@@ -103,7 +103,7 @@ class Parse:
             raise ParseError(f"Error in line {line}: format invalid")
 
         hub: dict = {}
-        type_hub = content[0]
+        type_hub: str = content[0]
         hub["name"] = content[1]
 
         if '-' in hub["name"]:

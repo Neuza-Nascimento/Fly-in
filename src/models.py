@@ -11,6 +11,12 @@ class TypeZone(str, Enum):
     BLOCKED = "blocked"
 
 
+class MovimentCost(Enum):
+    NORMAL = 9
+    PRIORITY = 10
+    RESTRICTED = 20
+
+
 class Hub(BaseModel):
     name: str
     coord_x: int

@@ -1,17 +1,7 @@
-from models import Hub, Connection, TypeZone
+from models import Hub, Connection, TypeZone, MovimentCost
 from collections import defaultdict
 from heapq import heappop, heappush
 from typing import Literal, Any
-# Um turno é uma linha do output (turno 1, 2, 3...).
-# Um movimento que parte no turno t com duração d chega no turno t + d - 1.
-# Duração 1: parte e chega no mesmo turno.
-# Duração 2: no turno t está na conexão, e chega no turno t + 1.
-# O movimento seguinte só pode partir a partir do turno chegada + 1.
-# A conexão só fica ocupada no turno t. No turno em que o drone chega, a
-#           conexão já está livre.
-# A zona de destino fica ocupada desde o turno de chegada até ao turno
-#           anterior ao da partida seguinte.
-# Um drone em voo não ocupa nenhuma zona.
 
 
 class PathFinder:
@@ -21,11 +11,7 @@ class PathFinder:
         self.start_hub: Hub = start_hub
         self.end_hub: Hub = end_hub
         self.connections: list[Connection] = connections
-        # self.moviments: dict[drone_id, list[tuple[from, to, turn,
-        #                                       duraction(1/2)]]]
-        # self.moviments: dict[str, list[tuple[str, str, int, int]]] = []
         self.map: dict[str, list] = self._build_map()
-        # self.reservation_zones: dict[tuple[name_zona, turn], n_drones]
         self.path: list = []
         self.reservation_zones: dict[tuple[str, int], int] = defaultdict(
             int)
@@ -43,7 +29,8 @@ class PathFinder:
             zone2: Hub = connection.hub2
             capacity: int = connection.max_link
 
-            if zone1.type_zone == "blocked" or zone2.type_zone == "blocked":
+            if (zone1.type_zone == TypeZone.BLOCKED or
+                    zone2.type_zone == TypeZone.BLOCKED):
                 continue
 
             map[zone1.name].append(
@@ -95,35 +82,56 @@ class PathFinder:
             self._get_key(a, b), turn)
         self.reservation_connections[key] += 1
 
-    def find_path(self) -> list[str]:
-        costs: dict[str, float] = {
-            key: float("inf") for key in self.zones.keys()}
-        costs[self.start_hub.name] = 0
+    def find_path(self, max_turns: int) -> tuple[list[tuple[str, int]], int]:
         parents: dict = {}
-        queque: list[tuple[float, str]] = [(0, self.start_hub.name)]
+        queque: list[tuple[float, int, tuple[str, int], str]] = [
+            (0, 0, ("", -1), self.start_hub.name)]
+        visited: set = set()
+        found = False
 
         while queque:
-            current_cost, current_hub = heappop(queque)
-            if current_cost > costs[current_hub]:
-                continue
-            if current_hub == self.end_hub.name:
-                break
-            for neighbor in self.map[current_hub]:
-                new_cost = current_cost + neighbor[1]
-                if new_cost < costs[neighbor[0]]:
-                    costs[neighbor[0]] = new_cost
-                    parents[neighbor[0]] = current_hub
-                    heappush(queque, (new_cost, neighbor[0]))
+            current_cost, turn, parent_state,  current_hub = heappop(queque)
 
-        if costs[self.end_hub.name] == float("inf"):
+            if (current_hub, turn) in visited:
+                continue
+
+            if turn > max_turns:
+                continue
+
+            visited.add((current_hub, turn))
+            parents[(current_hub, turn)] = parent_state
+
+            if current_hub == self.end_hub.name:
+                found = True
+                break
+
+            if self.has_zone_room(current_hub, turn + 1):
+                new_cost: float = current_cost + MovimentCost.NORMAL.value
+                heappush(queque, (new_cost, turn + 1,
+                                  (current_hub, turn), current_hub))
+
+            for neighbor in self.map[current_hub]:
+                if not self.has_link_room(current_hub, neighbor[0], turn + 1):
+                    continue
+
+                if not self.has_zone_room(neighbor[0], turn + neighbor[1]):
+                    continue
+
+                new_cost1: float = current_cost + \
+                    MovimentCost[self.zones[neighbor[0]].type_zone.name].value
+
+                heappush(queque, (new_cost1, turn + neighbor[1],
+                                  (current_hub, turn), neighbor[0]))
+
+        if not found:
             raise ValueError("Without path")
 
-        path: list[str] = [self.end_hub.name]
-        parent: str = self.end_hub.name
+        path: list[tuple[str, int]] = [(self.end_hub.name, turn)]
+        parent: tuple[str, int] = (self.end_hub.name, turn)
 
-        while parent != self.start_hub.name:
+        while parent != (self.start_hub.name, 0):
             parent = parents[parent]
             path.append(parent)
         path.reverse()
-        print(path)
-        return path
+
+        return path, turn

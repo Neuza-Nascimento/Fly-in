@@ -4,7 +4,7 @@ from pathfinder import PathFinder
 
 class Algorithm:
     def __init__(self, map: Map) -> None:
-        self.number_drones = map.number_drones
+        self.number_drones: int = map.number_drones
         self.zones: dict[str, Hub] = map.zones
         self.start_hub: Hub = map.start_hub
         self.end_hub: Hub = map.end_hub
@@ -16,4 +16,4 @@ class Algorithm:
                                      map.connections, self.zones)
 
     def run(self) -> None:
-        self.pathfinder.find_path()
+        self.pathfinder.find_path(2 * len(self.zones) + self.number_drones)
