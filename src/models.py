@@ -34,8 +34,7 @@ class Connection(BaseModel):
 
 class Drone(BaseModel):
     id: int
-    current_zone: Hub
-    path: list[str]
+    path: list[tuple[str, int]] = Field(default_factory=list)
 
 
 class Map(BaseModel):

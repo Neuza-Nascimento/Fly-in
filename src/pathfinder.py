@@ -85,7 +85,7 @@ class PathFinder:
     def reserve_path(self, path: list[tuple[str, int]]) -> None:
         for z1, z2 in zip(path, path[1:]):
             zone_a, turn_a = z1
-            zone_b, turn_b = z2 
+            zone_b, turn_b = z2
             if zone_a == zone_b:
                 self.reserve_zone(zone_a, turn_a, turn_b)
             else:
@@ -143,5 +143,4 @@ class PathFinder:
             parent = parents[parent]
             path.append(parent)
         path.reverse()
-
         return path, turn
