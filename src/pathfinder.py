@@ -56,20 +56,20 @@ class PathFinder:
         for name, value in self.zones.items():
             self.capacities_zones[name] = value.max_drones
 
-    def has_zone_room(self, zone: str, turn: int) -> Any | Literal[True]:
+    def _has_zone_room(self, zone: str, turn: int) -> Any | Literal[True]:
         if zone == self.start_hub.name or zone == self.end_hub.name:
             return True
         return (self.reservation_zones[(zone, turn)] <
                 self.capacities_zones[(zone)])
 
-    def has_link_room(self, a: str, b: str, turn: int) -> Any:
+    def _has_link_room(self, a: str, b: str, turn: int) -> Any:
 
         pair: tuple[str, str] = self._get_key(a, b)
 
         return (self.reservation_connections[(pair, turn)] <
                 self.capacities_connections[(pair)])
 
-    def reserve_zone(self, zone: str, first: int, last: int) -> None:
+    def _reserve_zone(self, zone: str, first: int, last: int) -> None:
         if zone == self.start_hub.name or zone == self.end_hub.name:
             return
         else:
@@ -77,7 +77,7 @@ class PathFinder:
                 key: tuple[str, int] = (zone, turn)
                 self.reservation_zones[key] = self.reservation_zones[key] + 1
 
-    def reserve_link(self, a: str, b: str, turn: int) -> None:
+    def _reserve_link(self, a: str, b: str, turn: int) -> None:
         key: tuple[tuple[str, str], int] = (
             self._get_key(a, b), turn)
         self.reservation_connections[key] += 1
@@ -87,10 +87,10 @@ class PathFinder:
             zone_a, turn_a = z1
             zone_b, turn_b = z2
             if zone_a == zone_b:
-                self.reserve_zone(zone_a, turn_a, turn_b)
+                self._reserve_zone(zone_a, turn_a, turn_b)
             else:
-                self.reserve_link(zone_a, zone_b, turn_b)
-                self.reserve_zone(zone_b, turn_b, turn_b)
+                self._reserve_link(zone_a, zone_b, turn_b)
+                self._reserve_zone(zone_b, turn_b, turn_b)
 
     def find_path(self, max_turns: int) -> tuple[list[tuple[str, int]], int]:
         parents: dict = {}
@@ -115,16 +115,16 @@ class PathFinder:
                 found = True
                 break
 
-            if self.has_zone_room(current_hub, turn + 1):
+            if self._has_zone_room(current_hub, turn + 1):
                 new_cost: float = current_cost + MovimentCost.NORMAL.value
                 heappush(queque, (new_cost, turn + 1,
                                   (current_hub, turn), current_hub))
 
             for neighbor in self.map[current_hub]:
-                if not self.has_link_room(current_hub, neighbor[0], turn + 1):
+                if not self._has_link_room(current_hub, neighbor[0], turn + 1):
                     continue
 
-                if not self.has_zone_room(neighbor[0], turn + neighbor[1]):
+                if not self._has_zone_room(neighbor[0], turn + neighbor[1]):
                     continue
 
                 new_cost1: float = current_cost + \

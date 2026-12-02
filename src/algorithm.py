@@ -1,4 +1,4 @@
-from models import Map, Hub, Connection, Drone
+from models import Map, Hub, Drone, TypeZone
 from pathfinder import PathFinder
 
 
@@ -7,14 +7,12 @@ class Simulator:
         self.number_drones: int = map.number_drones
         self.zones: dict[str, Hub] = map.zones
         self.number_zones: int = len(map.zones)
-        self.conections: list[Connection] = map.connections
         self.pathfinder = PathFinder(map.start_hub, map.end_hub,
                                      map.connections, self.zones)
-        self.drones: list[Drone] = [Drone(
-            id=i
-        ) for i in range(1, self.number_drones + 1)]
+        self.drones: list[Drone] = [Drone(id=i)
+                                    for i in range(1, self.number_drones + 1)]
 
-    def plan_drones(self) -> None:
+    def _plan_drones(self) -> None:
         max_turns: int = 2 * self.number_zones + self.number_drones
         for drone in self.drones:
             try:
@@ -22,9 +20,30 @@ class Simulator:
                 drone.path = path
                 self.pathfinder.reserve_path(path)
             except ValueError as e:
-                raise ValueError(e)
+                raise ValueError(f"drone D{drone.id} {e}")
 
-            
+    def build_output_lines(self) -> list[str]:
+        max_turns: int = 2 * self.number_zones + self.number_drones
+        moviments: list[str] = []
+        turns: dict[int, list] = {t: [] for t in range(1, max_turns + 1)}
+        for drone in self.drones:
+            for (zone_a, _), (zone_b, turn_b) in zip(
+                    drone.path, drone.path[1:]):
+                if zone_a == zone_b:
+                    continue
+                turns[turn_b].append(f"D{drone.id}-{zone_b}")
+                if (self.zones[zone_b].type_zone == TypeZone.RESTRICTED):
+                    turns[turn_b - 1].append(f'D{drone.id}-{zone_a}-{zone_b}')
+
+        turn: dict[int, list] = {t: z for t, z in turns.items() if z != []}
+
+        for mov in turn.values():
+            res: str = (" ").join(mov)
+            moviments.append(res)
+        return moviments
 
     def run(self) -> None:
-        ...
+        self._plan_drones()
+        res: list[str] = self.build_output_lines()
+        for turn in res:
+            print(turn)
