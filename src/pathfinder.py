@@ -89,7 +89,10 @@ class PathFinder:
             if zone_a == zone_b:
                 self._reserve_zone(zone_a, turn_a, turn_b)
             else:
-                self._reserve_link(zone_a, zone_b, turn_b)
+                if (self.zones[zone_b].type_zone == TypeZone.RESTRICTED):
+                    self._reserve_link(zone_a, zone_b, turn_b - 1)
+                else:
+                    self._reserve_link(zone_a, zone_b, turn_b)
                 self._reserve_zone(zone_b, turn_b, turn_b)
 
     def find_path(self, max_turns: int) -> tuple[list[tuple[str, int]], int]:
