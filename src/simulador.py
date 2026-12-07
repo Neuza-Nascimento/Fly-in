@@ -1,6 +1,7 @@
 from models import Map, Hub, Drone, TypeZone
 from pathfinder import PathFinder
 from collections import defaultdict
+from consts import Colors
 
 
 class Simulator:
@@ -23,48 +24,39 @@ class Simulator:
             except ValueError as e:
                 raise ValueError(f"drone D{drone.id} {e}")
 
-    def build_output_lines(self) -> list[str]:
+    def _return_color(self, zone: str) -> str:
+        colorZ: str = (self.zones[zone].color).upper()
+        start: Colors = Colors.__members__.get(colorZ.upper(), Colors.DEFAULT)
+        return start.value
 
-        moviments: list[str] = []
+    def build_output_lines(self) -> dict[int, str]:
+
+        moviments: dict[int, str] = {}
         turns: dict[int, list] = defaultdict(list)
         for drone in self.drones:
             for (zone_a, _), (zone_b, turn_b) in zip(
                     drone.path, drone.path[1:]):
                 if zone_a == zone_b:
                     continue
-                turns[turn_b].append(f"D{drone.id}-{zone_b}")
+
+                color_a: str = self._return_color(zone_a)
+                color_b: str = self._return_color(zone_b)
+                end: str = Colors.END.value
+
+                turns[turn_b].append(f"D{drone.id}-{color_b}{zone_b}{end}")
                 if (self.zones[zone_b].type_zone == TypeZone.RESTRICTED):
-                    turns[turn_b - 1].append(f'D{drone.id}-{zone_a}-{zone_b}')
+                    turns[turn_b - 1].append(f'D{drone.id}-{color_a}{zone_a}'
+                                             f'-{end}{color_b}{zone_b}{end}')
 
         order: dict[int, list] = dict(sorted(turns.items()))
 
-        for mov in order.values():
+        for turn, mov in order.items():
             res: str = (" ").join(mov)
-            moviments.append(res)
+            moviments[turn] = res
         return moviments
-
-    # def build_output_lines(self) -> list[str]:
-    #     max_turns: int = 2 * self.number_zones + self.number_drones
-    #     moviments: list[str] = []
-    #     turns: dict[int, list] = {t: [] for t in range(1, max_turns + 1)}
-    #     for drone in self.drones:
-    #         for (zone_a, _), (zone_b, turn_b) in zip(
-    #                 drone.path, drone.path[1:]):
-    #             if zone_a == zone_b:
-    #                 continue
-    #             turns[turn_b].append(f"D{drone.id}-{zone_b}")
-    #             if (self.zones[zone_b].type_zone == TypeZone.RESTRICTED):
-    #               turns[turn_b - 1].append(f'D{drone.id}-{zone_a}-{zone_b}')
-
-    #     turn: dict[int, list] = {t: z for t, z in turns.items() if z != []}
-
-    #     for mov in turn.values():
-    #         res: str = (" ").join(mov)
-    #         moviments.append(res)
-    #     return moviments
 
     def run(self) -> None:
         self._plan_drones()
-        res: list[str] = self.build_output_lines()
-        for turn in res:
-            print(turn)
+        res: dict[int, str] = self.build_output_lines()
+        for turn, mov in res.items():
+            print(f"Turn {turn}: {mov}")

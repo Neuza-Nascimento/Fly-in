@@ -1,7 +1,7 @@
 import sys
 from parser import Parse, ParseError
 from models import Map
-from algorithm import Simulator
+from simulador import Simulator
 
 
 def main() -> None:

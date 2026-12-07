@@ -30,6 +30,10 @@ run:
 	@echo "🚀 Starting Fly-in..."
 	@$(RUN) $(MAIN) $(ARGS)
 
+visual:
+	@echo "🚀 Starting Fly-in..."
+	@$(RUN) $(MAIN) $(ARGS) --visual
+
 debug:
 	@echo "🐞 Starting debugger (PDB)..."
 	@$(PYTHON) -m pdb $(MAIN) $(ARGS)
@@ -59,4 +63,4 @@ fclean: clean
 
 re: fclean all
 
-.PHONY: all install run build debug lint lint-strict clean fclean re
+.PHONY: all install run debug lint lint-strict clean fclean re visual
