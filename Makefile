@@ -15,8 +15,8 @@ CACHE = __pycache__ .mypy_cache \
 # ARGS ?= maps/medium/03_priority_puzzle.txt
 # ARGS ?= maps/hard/01_maze_nightmare.txt
 # ARGS ?= maps/hard/02_capacity_hell.txt
-# ARGS ?= maps/hard/03_ultimate_challenge.txt
-ARGS ?= maps/challenger/01_the_impossible_dream.txt
+ARGS ?= maps/hard/03_ultimate_challenge.txt
+# ARGS ?= maps/challenger/01_the_impossible_dream.txt
 
 all: install
 

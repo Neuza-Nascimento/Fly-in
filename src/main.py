@@ -15,8 +15,13 @@ def main() -> None:
         parse = Parse(map_file)
         parse.parse()
         map: Map = Map.model_validate(parse)
-        algorithm = Simulator(map)
-        algorithm.run()
+        sim = Simulator(map)
+        sim.run()
+        if len(sys.argv) == 3 and sys.argv[2] == "--visual":
+            from visualizer import Visualizer
+            visu = Visualizer(map, sim.drones)
+            visu.run()
+     
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)
