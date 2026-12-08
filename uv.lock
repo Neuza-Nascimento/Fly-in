@@ -147,7 +147,7 @@ requires-dist = [
     { name = "flake8-pyproject", specifier = ">=1.2.4" },
     { name = "mypy" },
     { name = "pydantic", specifier = ">=2.14.4" },
-    { name = "pygame" },
+    { name = "pygame", specifier = "==2.6.1" },
 ]
 
 [[package]]

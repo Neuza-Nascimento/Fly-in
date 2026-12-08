@@ -139,7 +139,7 @@ class Parse:
         if hub["type_zone"]not in {item.value for item in TypeZone}:
             raise ParseError(f"Error in line {line}: invalid type zone")
 
-        hub["color"] = metadata.get("color", "black")
+        hub["color"] = metadata.get("color", "white")
         zone = Hub(
            **hub
         )

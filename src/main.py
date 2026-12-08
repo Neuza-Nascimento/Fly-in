@@ -21,7 +21,7 @@ def main() -> None:
             from visualizer import Visualizer
             visu = Visualizer(map, sim.drones)
             visu.run()
-     
+
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)
