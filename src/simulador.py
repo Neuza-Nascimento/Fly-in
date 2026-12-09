@@ -2,6 +2,7 @@ from models import Map, Hub, Drone, TypeZone, Connection
 from pathfinder import PathFinder
 from collections import defaultdict
 from consts import Colors
+from typing import Any
 
 
 class Simulator:
@@ -25,7 +26,7 @@ class Simulator:
             except ValueError as e:
                 raise ValueError(f"drone D{drone.id} {e}")
 
-    def _return_color(self, zone: str) -> str:
+    def _return_color(self, zone: str) -> Any:
         colorZ: str = (self.zones[zone].color).upper()
         start: Colors = Colors.__members__.get(colorZ.upper(), Colors.DEFAULT)
         return start.value

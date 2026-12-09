@@ -5,7 +5,7 @@ from simulador import Simulator
 
 
 def main() -> None:
-    if len(sys.argv) != 2 and len(sys.argv) != 3:
+    if (len(sys.argv) != 2 and len(sys.argv) != 3):
         print("Usage: python3 src/main.py <map_path> [--visual]")
         sys.exit(1)
 
@@ -19,7 +19,7 @@ def main() -> None:
         sim.run()
         if len(sys.argv) == 3 and sys.argv[2] == "--visual":
             from visualizer import Visualizer
-            visu = Visualizer(sim, map)
+            visu = Visualizer(map, sim.drones)
             visu.run()
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
