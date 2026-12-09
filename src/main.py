@@ -19,9 +19,8 @@ def main() -> None:
         sim.run()
         if len(sys.argv) == 3 and sys.argv[2] == "--visual":
             from visualizer import Visualizer
-            visu = Visualizer(map, sim.drones)
+            visu = Visualizer(sim, map)
             visu.run()
-
     except FileNotFoundError:
         print(f"Error: Map file not found at '{map_file}'")
         sys.exit(1)

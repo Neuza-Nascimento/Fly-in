@@ -1,4 +1,4 @@
-from models import Map, Hub, Drone, TypeZone
+from models import Map, Hub, Drone, TypeZone, Connection
 from pathfinder import PathFinder
 from collections import defaultdict
 from consts import Colors
@@ -13,6 +13,7 @@ class Simulator:
                                      map.connections, self.zones)
         self.drones: list[Drone] = [Drone(id=i)
                                     for i in range(1, self.number_drones + 1)]
+        self.connections: list[Connection] = map.connections
 
     def _plan_drones(self) -> None:
         max_turns: int = 2 * self.number_zones + self.number_drones

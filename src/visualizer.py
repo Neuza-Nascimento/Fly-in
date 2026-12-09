@@ -1,17 +1,20 @@
 import pygame
 from models import Drone, Hub, Connection, Map
 from typing import Any
+from simulador import Simulator
 
 
 class Visualizer:
-    def __init__(self, map: Map, drones: list[Drone]) -> None:
+    def __init__(self, sim: Simulator, map: Map) -> None:
 
         pygame.init()
         pygame.display.set_caption("Fly-in")
 
-        self.zones: dict[str, Hub] = map.zones
-        self.connections: list[Connection] = map.connections
-        self.drones: list[Drone] = drones
+        self.zones: dict[str, Hub] = sim.zones
+        self.connections: list[Connection] = sim.connections
+        self.drones: list[Drone] = sim.drones
+        self.start_hub = map.start_hub
+        self.end_hub = map.end_hub
         self.color_map: dict[str, tuple[int, int, int]] = {
             "green": (34, 177, 76),
             "blue": (121, 188, 229),
@@ -37,8 +40,13 @@ class Visualizer:
         self.margin = 30
         self.color_connecions = (238, 236, 227)
 
+        self.coords: dict = self._get_coordenates()
+        self.moviments = self._get_moviments()
+        self.len_mov = len(self.moviments)
+
         self.screen: pygame.Surface = pygame.display.set_mode(
             (self.width, self.height))
+        self.graph: pygame.Surface = self._draw_graph()
 
         self.font_title: pygame.font.Font = pygame.font.SysFont(
             "Arial", 30, bold=True)
@@ -52,10 +60,24 @@ class Visualizer:
             bg = pygame.image.load("assets/space.jpg").convert()
             self.bg_image = pygame.transform.smoothscale(
                 bg, (self.width, self.height))
+            dr = pygame.image.load("assets/drone.png").convert_alpha()
+            self.drone_img = pygame.transform.smoothscale(
+                dr, (20, 20))
 
         except Exception as e:
             print(f"Falha ao carregar imagem de fundo: {e}")
 
+    def _get_moviments(self) -> dict[int, dict[str, list]]:
+        movements: dict[int, dict[str, list]] = {}
+
+        for drone in self.drones:
+            for zone, turn in drone.path:
+                movements.setdefault(turn, {}).setdefault(
+                    zone, []
+                ).append(drone.id)
+
+        return movements
+      
     def _get_coordenates(self) -> dict:
 
         width: int = self.width - (self.margin * 2)
@@ -86,52 +108,59 @@ class Visualizer:
 
         return positions
 
-    def _draw_graph(self,
-                    coords: dict[str, tuple[str, str]]) -> pygame.Surface:
+    def _draw_graph(self) -> pygame.Surface:
         graph = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
-        graph.fill((255, 0, 0, 0.9))
 
         for connection in self.connections:
             pygame.draw.line(
                 graph,
                 self.color_connecions,
-                coords[connection.hub1.name],
-                coords[connection.hub2.name],
-                width=2,
+                self.coords[connection.hub1.name],
+                self.coords[connection.hub2.name],
+                width=4,
             )
 
         for name, zone in self.zones.items():
-            center: tuple[str, str] = coords[name]
+            center: tuple[str, str] = self.coords[name]
             ray = 20
             pygame.draw.circle(graph, self.color_map[zone.color], center, ray)
             pygame.draw.circle(graph, self.color_connecions,
-                               center, ray, width=2)
+                               center, ray, width=4)
 
         return graph
 
-    def _draw_legend(self, graph: pygame.Surface) -> None:
+    def _draw_legend(self) -> None:
 
         legend = pygame.Rect(self.margin, self.height - self.margin -
-                             self.space_info, self.width - (self.margin * 2), self.space_info)
-        pygame.draw.rect(graph, (22, 23, 38), legend)
+                             self.space_info, self.width - (self.margin * 2),
+                             self.space_info)
+        pygame.draw.rect(self.graph, (22, 23, 38), legend)
 
         title = self.font_title.render(
             "Fly-in", True, self.color_map["magenta"])
-        
-        title_center = title.get_rect(midtop=(legend.centerx, legend.top + 10))
 
-        graph.blit(title, title_center)
+        title_center: pygame.Rect = title.get_rect(
+            midtop=(legend.centerx, legend.top + 10))
 
-    def _render(self) -> None:
-        coords: dict = self._get_coordenates()
-        graph: pygame.Surface = self._draw_graph(coords)
-        self._draw_legend(graph)
-        return graph
+        self.graph.blit(title, title_center)
+
+    def _draw_drones(self, turn=0) -> None:
+        zones: dict[str, list] = self.moviments.get(turn, {})
+
+        for zone, _ in zones.items():
+            drone_rect = self.drone_img.get_rect(center=self.coords[zone])
+            self.graph.blit(self.drone_img, drone_rect)
+
+    def _render(self, turn) -> None:
+        self.graph = self._draw_graph()
+        self._draw_drones(turn)
+        self._draw_legend()
 
     def run(self) -> None:
-
         clock = pygame.time.Clock()
-        graph = self._render()
+        turn = 0
+        print(turn)
+        self._render(turn)
 
         running = True
         while running:
@@ -143,15 +172,24 @@ class Visualizer:
                     if event.key == pygame.K_ESCAPE:
                         running = False
 
-                    elif event.key == pygame.K_1:
-                        print("pause/continue")
+                    # elif event.key == pygame.K_1:
+                    #     print("pause/continue")
+
+                    elif event.key == pygame.K_DOWN:
+                        turn: int = max(0, turn - 1)
+                        self._render(turn)
+                        print(turn)
+
+                    elif event.key == pygame.K_RIGHT:
+                        turn: int = min(self.len_mov, turn + 1)
+                        self._render(turn)
+                        print(turn)
 
             if self.bg_image is None:
                 self.screen.fill(((20, 24, 56)))
             else:
                 self.screen.blit(self.bg_image, (0, 0))
-
-            self.screen.blit(graph, (0, 0))
+            self.screen.blit(self.graph, (0, 0))
 
             pygame.display.flip()
             clock.tick(60)
