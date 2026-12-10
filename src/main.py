@@ -5,11 +5,14 @@ from simulador import Simulator
 
 
 def main() -> None:
-    if (len(sys.argv) != 2 and len(sys.argv) != 3):
+    if len(sys.argv) not in (2, 3) or (
+        len(sys.argv) == 3 and sys.argv[2] != "--visual"
+    ):
         print("Usage: python3 src/main.py <map_path> [--visual]")
         sys.exit(1)
 
     map_file: str = sys.argv[1]
+    visual_mode: bool = "--visual" in sys.argv
 
     try:
         parse = Parse(map_file)
@@ -17,7 +20,7 @@ def main() -> None:
         map: Map = Map.model_validate(parse)
         sim = Simulator(map)
         sim.run()
-        if len(sys.argv) == 3 and sys.argv[2] == "--visual":
+        if visual_mode:
             from visualizer import Visualizer
             visu = Visualizer(map, sim.drones)
             visu.run()

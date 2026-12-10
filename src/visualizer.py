@@ -43,7 +43,7 @@ class Visualizer:
         self.moviments: dict[int, dict[str | tuple[str, str], list[int]]] = (
             self._get_moviments()
         )
-        self.len_mov = len(self.moviments)
+        self.len_mov: int = len(self.moviments) - 1
 
         self.screen: pygame.Surface = pygame.display.set_mode((self.width,
                                                                self.height))
@@ -51,6 +51,10 @@ class Visualizer:
 
         self.font_title: pygame.font.Font = pygame.font.SysFont("Arial", 30,
                                                                 bold=True)
+        self.font_text: pygame.font.Font = pygame.font.SysFont("Arial", 15,
+                                                               bold=False)
+        self.font_turn: pygame.font.Font = pygame.font.SysFont("Arial", 30,
+                                                               bold=False)
 
         self.bg_image: Any = None
         self.drone_img: Any = None
@@ -89,7 +93,6 @@ class Visualizer:
             for turn in range(last + 1):
                 current = events.get(turn, current)
                 movements[turn].setdefault(current, []).append(drone.id)
-
         return movements
 
     def _get_coordenates(self) -> dict:
@@ -143,7 +146,7 @@ class Visualizer:
 
         return graph
 
-    def _draw_legend(self) -> None:
+    def _draw_legend(self, turn) -> None:
 
         legend = pygame.Rect(
             self.margin,
@@ -162,6 +165,53 @@ class Visualizer:
 
         self.graph.blit(title, title_center)
 
+        current_turn = self.font_turn.render(
+            f"Turn: {turn}/{self.len_mov}", True, self.color_map["magenta"])
+
+        turn_center: pygame.Rect = current_turn.get_rect(
+            topleft=(legend.left + 10, legend.top + 10)
+        )
+
+        self.graph.blit(current_turn, turn_center)
+
+        res: dict[str | tuple[str, str], list[int]] = self.moviments.get(turn,
+                                                                         {})
+        info_drones = []
+
+        for drone in self.drones:
+            for zone, ids in res.items():
+                if drone.id in ids:
+                    if isinstance(zone, tuple):
+                        connection = f"{zone[0]}-{zone[1]}"
+                        info_drones.append(f"Drone {drone.id}: {connection}")
+                    else:
+                        info_drones.append(f"Drone {drone.id}: {zone}")
+
+        y: int = title_center.bottom + 10
+        x: int = legend.left + 10
+
+        column_width = 300
+        line_spacing = 5
+
+        for drone_info in info_drones:
+
+            text = self.font_text.render(
+                drone_info, True, self.color_map["cyan"]
+            )
+
+            text_rect = text.get_rect(topleft=(x, y))
+
+            if text_rect.bottom > legend.bottom - 5:
+                x += column_width
+                y = title_center.bottom + 10
+                text_rect = text.get_rect(topleft=(x, y))
+
+            if text_rect.right > legend.right - 5:
+                break
+
+            self.graph.blit(text, text_rect)
+            y = text_rect.bottom + line_spacing
+
     def _draw_drones(self, turn: int = 0) -> None:
         for pos in self.moviments.get(turn, {}):
             if isinstance(pos, tuple):
@@ -175,7 +225,7 @@ class Visualizer:
     def _render(self, turn: int) -> None:
         self.graph = self._draw_graph()
         self._draw_drones(turn)
-        self._draw_legend()
+        self._draw_legend(turn)
 
     def run(self) -> None:
         clock = pygame.time.Clock()
