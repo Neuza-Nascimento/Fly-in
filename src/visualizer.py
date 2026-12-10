@@ -53,7 +53,7 @@ class Visualizer:
                                                                 bold=True)
         self.font_text: pygame.font.Font = pygame.font.SysFont("Arial", 15,
                                                                bold=False)
-        self.font_turn: pygame.font.Font = pygame.font.SysFont("Arial", 30,
+        self.font_turn: pygame.font.Font = pygame.font.SysFont("Arial", 20,
                                                                bold=False)
 
         self.bg_image: Any = None
@@ -67,6 +67,12 @@ class Visualizer:
                                                               self.height))
             dr = pygame.image.load("assets/drone.png").convert_alpha()
             self.drone_img = pygame.transform.smoothscale(dr, (30, 30))
+
+            start = pygame.image.load("assets/start.png").convert_alpha()
+            self.start_img = pygame.transform.smoothscale(start, (40, 40))
+
+            end = pygame.image.load("assets/end.png").convert_alpha()
+            self.end_img = pygame.transform.smoothscale(end, (40, 40))
 
         except Exception:
             pass
@@ -139,9 +145,15 @@ class Visualizer:
 
         for name, zone in self.zones.items():
             center: tuple[int, int] = self.coords[name]
-            ray = 20
-            pygame.draw.circle(graph, self.color_map[zone.color], center, ray)
-            pygame.draw.circle(graph, self.color_connecions, center, ray,
+
+            if name == self.start_hub.name:
+                ...
+            elif name == self.end_hub.name:
+                ...
+            else:
+                ray = 20
+                pygame.draw.circle(graph, self.color_map[zone.color], center, ray)
+                pygame.draw.circle(graph, self.color_connecions, center, ray,
                                width=3)
 
         return graph
