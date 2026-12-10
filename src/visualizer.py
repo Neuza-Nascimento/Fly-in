@@ -8,7 +8,6 @@ class Visualizer:
 
         pygame.init()
         pygame.display.set_caption("Fly-in")
-
         self.zones: dict[str, Hub] = map.zones
         self.connections: list[Connection] = map.connections
         self.drones: list[Drone] = drones
@@ -38,13 +37,11 @@ class Visualizer:
         self.space_info = 200
         self.margin = 30
         self.color_connecions = (238, 236, 227)
-
         self.coords: dict = self._get_coordenates()
         self.moviments: dict[int, dict[str | tuple[str, str], list[int]]] = (
             self._get_moviments()
         )
         self.len_mov: int = len(self.moviments) - 1
-
         self.screen: pygame.Surface = pygame.display.set_mode((self.width,
                                                                self.height))
         self.graph: pygame.Surface = self._draw_graph()
@@ -55,7 +52,6 @@ class Visualizer:
                                                                bold=False)
         self.font_turn: pygame.font.Font = pygame.font.SysFont("Arial", 20,
                                                                bold=False)
-
         self.bg_image: Any = None
         self.drone_img: Any = None
         self.start_img: Any = None
@@ -147,14 +143,17 @@ class Visualizer:
             center: tuple[int, int] = self.coords[name]
 
             if name == self.start_hub.name:
-                ...
+                graph.blit(self.start_img, self.start_img.get_rect(
+                                center=center))
             elif name == self.end_hub.name:
-                ...
+                graph.blit(self.end_img, self.end.get_rect(
+                                center=center))
             else:
                 ray = 20
-                pygame.draw.circle(graph, self.color_map[zone.color], center, ray)
+                pygame.draw.circle(graph, self.color_map[zone.color], center,
+                                   ray)
                 pygame.draw.circle(graph, self.color_connecions, center, ray,
-                               width=3)
+                                   width=3)
 
         return graph
 
