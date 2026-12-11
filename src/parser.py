@@ -4,7 +4,25 @@ import re
 
 
 class Parse:
+    """Parse a map file into zones and connections.
+
+    Attributes:
+        name_file: Path of the map file.
+        number_drones: Number of drones declared by ``nb_drones``.
+        zones: Zones indexed by their unique name.
+        start_hub: Start zone, or None if not yet parsed.
+        end_hub: End zone, or None if not yet parsed.
+        conections: Connections between zones.
+        duplicated_connections: Sorted name pairs already seen, used to
+            detect duplicated connections.
+    """
+
     def __init__(self, name: str) -> None:
+        """Initialise an empty parser.
+
+        Args:
+            name: Path of the map file to parse.
+        """
         self.name_file: str = name
         self.number_drones = 0
         self.zones: dict[str, Hub] = {}
@@ -15,6 +33,18 @@ class Parse:
 
     @staticmethod
     def _open_file(name: str) -> str:
+        """Read the whole content of a file.
+
+        Args:
+            name: Path of the file.
+
+        Returns:
+            The file content.
+
+        Raises:
+            FileNotFoundError: If the file does not exist.
+            PermissionError: If the file cannot be read.
+        """
         try:
             with open(name, "r", encoding="utf-8") as file:
                 content: str = file.read()
@@ -25,6 +55,16 @@ class Parse:
             raise PermissionError(f"File {name} does not have permission")
 
     def parse(self) -> None:
+        """Parse the map file and fill the parser attributes.
+
+        Empty lines and comments are ignored, but the original line
+        numbers are kept for error messages.
+
+        Raises:
+            ParseError: If the file content is invalid.
+            FileNotFoundError: If the file does not exist.
+            PermissionError: If the file cannot be read.
+        """
         try:
             file: str = self._open_file(self.name_file)
 
@@ -59,18 +99,45 @@ class Parse:
         except FileNotFoundError:
             raise FileNotFoundError(f"File {self.name_file} not found")
 
-    def _parse_line(self, line: str, func: Callable, n: int,
-                    meta_keys: tuple) -> None:
+    def _parse_line(
+            self, line: str,
+            func: Callable[[str, dict[str, str], int], None],
+            n: int, meta_keys: tuple[str, ...]) -> None:
+        """Split a line into data and metadata, then dispatch it.
+
+        Args:
+            line: Declaration without surrounding whitespace.
+            func: Method that parses this kind of declaration.
+            n: Line number in the file.
+            meta_keys: Metadata keys allowed for this declaration.
+
+        Raises:
+            ParseError: If the metadata or the declaration is invalid.
+        """
         meta_filter = re.search(r'\[(.*?)\]', line)
         meta_str = meta_filter.group(1) if meta_filter else ""
         meta_dict = self._parse_metadata(meta_str, n, meta_keys)
         base_line: str = re.sub(r'\[.*?\]\s*', '', line).strip()
         func(base_line, meta_dict, n)
 
-    def _parse_metadata(self, metadata: str, line: int, keys: tuple) -> dict:
+    def _parse_metadata(self, metadata: str, line: int,
+                        keys: tuple[str, ...]) -> dict[str, str]:
+        """Convert the text inside brackets into a dictionary.
+
+        Args:
+            metadata: Space-separated ``key=value`` items.
+            line: Line number in the file.
+            keys: Allowed keys.
+
+        Returns:
+            The metadata values indexed by key.
+
+        Raises:
+            ParseError: If an item is malformed, unknown or duplicated.
+        """
         if not metadata:
             return {}
-        meta_dict = {}
+        meta_dict: dict[str, str] = {}
         for i in metadata.split():
             if '=' in i:
                 key, value = i.split("=", 1)
@@ -79,7 +146,7 @@ class Parse:
                                      f"duplicate metadata key '{key}'")
                 if not value:
                     raise ParseError(f"Error in line {line}: "
-                                     "Missing value for metadata key '{key}'")
+                                     f"Missing value for metadata key '{key}'")
                 if key not in keys:
                     raise ParseError(f"Error in line {line}: "
                                      f"Unknown metadata key '{key}'")
@@ -90,6 +157,15 @@ class Parse:
         return meta_dict
 
     def _parse_drones(self, content: str, line: int) -> None:
+        """Parse the ``nb_drones`` declaration.
+
+        Args:
+            content: The declaration line.
+            line: Line number in the file.
+
+        Raises:
+            ParseError: If the value is not a positive integer.
+        """
         try:
             self.number_drones = int(content.split(":")[1].strip())
         except ValueError:
@@ -97,53 +173,68 @@ class Parse:
         if self.number_drones <= 0:
             raise ParseError(f"line {line}: Number drones must be positive")
 
-    def _parse_hub(self, data: str, metadata: dict, line: int) -> None:
+    def _parse_hub(self, data: str, metadata: dict[str, str], line: int
+                   ) -> None:
+        """Parse a zone declaration and register the zone.
+
+        Args:
+            data: Declaration without metadata (type, name, x, y).
+            metadata: Zone metadata.
+            line: Line number in the file.
+
+        Raises:
+            ParseError: If any field is invalid, the name is repeated, or
+                there is more than one start or end zone.
+        """
         content: list[str] = data.split(" ")
         if len(content) != 4:
             raise ParseError(f"Error in line {line}: format invalid")
 
-        hub: dict = {}
         type_hub: str = content[0]
-        hub["name"] = content[1]
+        name: str = content[1]
 
-        if '-' in hub["name"]:
+        if '-' in name:
             raise ParseError(f"Error in line {line}: hifen is forbidden")
 
-        if hub["name"] in self.zones:
-            raise ParseError(f"Error in line {line}: zone"
-                             "'{name_zone}' exists")
+        if name in self.zones:
+            raise ParseError(f"Error in line {line}: zone "
+                             f"'{name}' exists")
 
         try:
-            hub["coord_x"], hub["coord_y"] = int(content[2]), int(content[3])
+            coord_x, coord_y = int(content[2]), int(content[3])
         except ValueError:
             raise ParseError(f"Error in line {line}: coordenates must be int")
 
+        max_drones: int = 1
         max_drones_str = metadata.get("max_drones")
-        hub["max_drones"] = 1
         if max_drones_str:
             try:
-                hub["max_drones"] = int(max_drones_str)
+                max_drones = int(max_drones_str)
             except ValueError:
                 raise ParseError(
                     f"Error in line {line}: max_drones must be int")
 
-        if hub["max_drones"] < 1:
+        if max_drones < 1:
             raise ParseError(
                 f"Error in line {line}: max_drones must be positive")
 
         if type_hub in ("start_hub:", "end_hub:"):
-            hub["max_drones"] = self.number_drones
+            max_drones = self.number_drones
 
-        hub["type_zone"] = metadata.get("zone", "normal")
-
-        if hub["type_zone"]not in {item.value for item in TypeZone}:
+        try:
+            type_zone = TypeZone(metadata.get("zone", "normal"))
+        except ValueError:
             raise ParseError(f"Error in line {line}: invalid type zone")
 
-        hub["color"] = metadata.get("color", "white")
         zone = Hub(
-           **hub
+            name=name,
+            coord_x=coord_x,
+            coord_y=coord_y,
+            max_drones=max_drones,
+            type_zone=type_zone,
+            color=metadata.get("color", "white"),
         )
-        self.zones[hub["name"]] = zone
+        self.zones[name] = zone
 
         if type_hub == "start_hub:":
             if self.start_hub:
@@ -156,7 +247,19 @@ class Parse:
                                  "there only needs to be one end_hub")
             self.end_hub = zone
 
-    def _parse_conecction(self, data: str, metadata: dict, line: int) -> None:
+    def _parse_conecction(self, data: str, metadata: dict[str, str],
+                          line: int) -> None:
+        """Parse a connection declaration and register it.
+
+        Args:
+            data: Declaration without metadata.
+            metadata: Connection metadata.
+            line: Line number in the file.
+
+        Raises:
+            ParseError: If the format is invalid, a zone is unknown, or the
+                connection is duplicated or links a zone to itself.
+        """
         content: list[str] = data.split()
         if len(content) != 2:
             raise ParseError(f"Error in line {line}: format invalid")
@@ -181,14 +284,24 @@ class Parse:
             raise ParseError(f"Error in line {line}: connection duplicated")
         self.duplicated_connections.append(pair)
 
+        max_link = int(metadata.get("max_link_capacity", 1))
+        if max_link < 1:
+            raise ParseError(
+                f"Error in line {line}: max_link_capacity must be positive")
+
         connection = Connection(
             hub1=self.zones[z1],
             hub2=self.zones[z2],
-            max_link=int(metadata.get("max_link_capacity", 1))
+            max_link=max_link
         )
         self.conections.append(connection)
 
     def _verify_map(self) -> None:
+        """Check that the map has a start and an end zone.
+
+        Raises:
+            ParseError: If either zone is missing.
+        """
         if self.end_hub is None:
             raise ParseError("Must be a end zone.")
         if self.start_hub is None:

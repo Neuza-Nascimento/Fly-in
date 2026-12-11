@@ -1,5 +1,3 @@
-falta:
--colocar nomes dos drones por cima
--legenda das instrucoes com comandos
--adicionar imagem na entrada e saida?
--modo demo
+[] docstrings em consts, simulador, visualizer e models
+[siiim] mypy resolvido
+[] testar com folha de aval

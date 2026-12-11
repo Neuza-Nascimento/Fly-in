@@ -34,7 +34,7 @@ class Simulator:
     def build_output_lines(self) -> dict[int, str]:
 
         moviments: dict[int, str] = {}
-        turns: dict[int, list] = defaultdict(list)
+        turns: dict[int, list[str]] = defaultdict(list)
         for drone in self.drones:
             for (zone_a, _), (zone_b, turn_b) in zip(
                     drone.path, drone.path[1:]):
@@ -50,7 +50,7 @@ class Simulator:
                     turns[turn_b - 1].append(f'D{drone.id}-{color_a}{zone_a}'
                                              f'-{end}{color_b}{zone_b}{end}')
 
-        order: dict[int, list] = dict(sorted(turns.items()))
+        order: dict[int, list[str]] = dict(sorted(turns.items()))
 
         for turn, mov in order.items():
             res: str = (" ").join(mov)

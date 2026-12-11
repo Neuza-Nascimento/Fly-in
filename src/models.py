@@ -1,6 +1,6 @@
 from pydantic import BaseModel, Field, model_validator
 from enum import Enum
-from typing import Optional, Any
+from typing import Any
 from typing_extensions import Self
 
 
@@ -23,7 +23,7 @@ class Hub(BaseModel):
     coord_y: int
     type_zone: TypeZone
     max_drones: int = Field(ge=1)
-    color: Optional[str]
+    color: str
 
 
 class Connection(BaseModel):

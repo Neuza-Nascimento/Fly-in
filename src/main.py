@@ -1,6 +1,6 @@
 import sys
-from parser import Parse, ParseError
-from models import Map
+from parser import Parse
+from models import Map, ParseError
 from simulador import Simulator
 
 
