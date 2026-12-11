@@ -2,6 +2,11 @@ from enum import Enum
 
 
 class Colors(Enum):
+    """ANSI escape codes used to color the terminal output.
+
+    Each member name is a color name accepted in the map file, in upper
+    case. END resets the color and DEFAULT is used for unknown colors.
+    """
 
     RED = "\033[91m"
     GREEN = "\033[92m"

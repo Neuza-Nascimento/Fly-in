@@ -5,7 +5,22 @@ from typing import Any
 
 
 class Visualizer:
+    """Show the drones moving through the map, turn by turn.
+
+    Controls: SPACE plays or pauses, LEFT and RIGHT change the turn and
+    ESC closes the window.
+    """
+
     def __init__(self, map: Map, drones: list[Drone]) -> None:
+        """Open the window and prepare fonts, images and positions.
+
+        Images are loaded from the assets folder. If any of them fails to
+        load, the images that were not loaded stay as None.
+
+        Args:
+            map: Parsed map.
+            drones: Drones with the path already planned.
+        """
 
         pygame.init()
         pygame.display.set_caption("Fly-in")
@@ -76,6 +91,15 @@ class Visualizer:
 
     def _get_moviments(self) -> dict[int, dict[str |
                                                tuple[str, str], list[int]]]:
+        """Compute where each drone is at every turn.
+
+        A drone keeps its last position while it waits. When going to a
+        restricted zone, it is on the connection in the turn before.
+
+        Returns:
+            For each turn, the drone ids by zone name, or by (origin,
+            destination) pair when in flight.
+        """
         last: int = max(t for d in self.drones for _, t in d.path)
         movements: dict[int, dict[str | tuple[str, str], list[int]]] = {
             t: {} for t in range(last + 1)
@@ -99,6 +123,14 @@ class Visualizer:
         return movements
 
     def _get_coordenates(self) -> dict[str, tuple[int, int]]:
+        """Convert the map coordinates into screen positions.
+
+        The map is scaled to fit the window, keeping the proportions and
+        leaving space for margins and for the legend.
+
+        Returns:
+            Screen position (x, y) of each zone.
+        """
 
         width: int = self.width - (self.margin * 2)
         height: int = self.height - (self.margin * 2) - self.space_info
@@ -129,6 +161,11 @@ class Visualizer:
         return positions
 
     def _draw_graph(self) -> pygame.Surface:
+        """Draw the connections and the zones on a new surface.
+
+        Returns:
+            Transparent surface with the map.
+        """
         graph = pygame.Surface((self.width, self.height), pygame.SRCALPHA)
 
         for connection in self.connections:
@@ -158,6 +195,14 @@ class Visualizer:
         return graph
 
     def _draw_legend(self, turn: int) -> None:
+        """Draw the legend panel on the graph surface.
+
+        The panel shows the title, the current turn, the position of each
+        drone and the keyboard instructions.
+
+        Args:
+            turn: Turn being shown.
+        """
 
         legend = pygame.Rect(
             self.margin,
@@ -218,11 +263,11 @@ class Visualizer:
             y = text_rect.bottom + line_spacing
 
         instructions: list[str] = [
-            "INSTRUCIONS",
+            "INSTRUCTIONS",
             "----------------------",
             "SPACE: Simulate",
-            "LEFT: advance",
-            "RIGHT: retreat",
+            "LEFT: retreat",
+            "RIGHT: advance",
             "ESC: exit",
         ]
 
@@ -241,6 +286,14 @@ class Visualizer:
         self.graph.blit(instr_surface, instr_rect)
 
     def _draw_drones(self, turn: int = 0) -> None:
+        """Draw the drones of a turn on the graph surface.
+
+        Drones in flight are drawn in the middle of the connection. Labels
+        are not drawn on the start and end zones.
+
+        Args:
+            turn: Turn being shown.
+        """
         for pos, ids in self.moviments.get(turn, {}).items():
             if isinstance(pos, tuple):
                 (ax, ay), (bx, by) = self.coords[pos[0]], self.coords[pos[1]]
@@ -258,11 +311,22 @@ class Visualizer:
             self.graph.blit(text, text_rect)
 
     def _render(self, turn: int) -> None:
+        """Redraw the whole graph surface for a turn.
+
+        Args:
+            turn: Turn to show.
+        """
         self.graph = self._draw_graph()
         self._draw_drones(turn)
         self._draw_legend(turn)
 
     def run(self) -> None:
+        """Run the window loop until the user closes it.
+
+        SPACE starts or pauses the automatic playback (it restarts from
+        turn 0 if it already reached the end), LEFT and RIGHT change the
+        turn by one, and ESC or closing the window exits.
+        """
         clock = pygame.time.Clock()
         turn: int = 0
         playing: bool = False

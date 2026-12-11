@@ -6,7 +6,23 @@ from typing import Any
 
 
 class Simulator:
+    """Plan the path of every drone and print the simulation turn by turn.
+
+    Attributes:
+        number_drones: Number of drones in the map.
+        zones: All zones indexed by name.
+        number_zones: Number of zones in the map.
+        pathfinder: Pathfinder that holds the reservation tables.
+        drones: Drones of the simulation, with ids starting at 1.
+        connections: All connections of the map.
+    """
+
     def __init__(self, map: Map) -> None:
+        """Create the pathfinder and the drones from a parsed map.
+
+        Args:
+            map: Parsed map with zones, connections and number of drones.
+        """
         self.number_drones: int = map.number_drones
         self.zones: dict[str, Hub] = map.zones
         self.number_zones: int = len(map.zones)
@@ -17,6 +33,14 @@ class Simulator:
         self.connections: list[Connection] = map.connections
 
     def _plan_drones(self) -> None:
+        """Find and reserve a path for each drone, one after the other.
+
+        Each drone is planned around the reservations of the previous ones.
+        The limit of turns is 2 * number of zones + number of drones.
+
+        Raises:
+            ValueError: If a drone has no path to the end zone.
+        """
         max_turns: int = 2 * self.number_zones + self.number_drones
         for drone in self.drones:
             try:
@@ -27,11 +51,27 @@ class Simulator:
                 raise ValueError(f"drone D{drone.id} {e}")
 
     def _return_color(self, zone: str) -> Any:
+        """Return the terminal color code of a zone.
+
+        Args:
+            zone: Zone name.
+
+        Returns:
+            The color code, or the default one if the zone color is unknown.
+        """
         colorZ: str = (self.zones[zone].color).upper()
         start: Colors = Colors.__members__.get(colorZ.upper(), Colors.DEFAULT)
         return start.value
 
     def build_output_lines(self) -> dict[int, str]:
+        """Build the movements of each turn from the planned paths.
+
+        Waiting drones are omitted. A drone entering a restricted zone
+        appears on the previous turn as in flight on the connection.
+
+        Returns:
+            For each turn, in order, the space-separated movements.
+        """
 
         moviments: dict[int, str] = {}
         turns: dict[int, list[str]] = defaultdict(list)
@@ -58,6 +98,11 @@ class Simulator:
         return moviments
 
     def run(self) -> None:
+        """Plan the drones and print one line per turn.
+
+        Raises:
+            ValueError: If a drone has no path to the end zone.
+        """
         self._plan_drones()
         res: dict[int, str] = self.build_output_lines()
         for turn, mov in res.items():
