@@ -283,11 +283,11 @@ class Parse:
         if pair in self.duplicated_connections:
             raise ParseError(f"Error in line {line}: connection duplicated")
         self.duplicated_connections.append(pair)
-        
+
         try:
             max_link = int(metadata.get("max_link_capacity", 1))
         except ValueError:
-            raise ParseError(f"Error in line {line}: max_link_capacity must be" 
+            raise ParseError(f"Error in line {line}: max_link_capacity must be"
                              " int")
         if max_link < 1:
             raise ParseError(
