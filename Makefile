@@ -7,14 +7,14 @@ SUBDIR = src
 CACHE = __pycache__ .mypy_cache \
 
 # ARGS ?= maps/easy/01_linear_path.txt
-ARGS ?= maps/easy/teste.txt
+# ARGS ?= maps/easy/teste.txt
 # ARGS ?= maps/easy/02_simple_fork.txt
 # ARGS ?= maps/easy/03_basic_capacity.txt
 # ARGS ?= maps/medium/01_dead_end_trap.txt
 # ARGS ?= maps/medium/02_circular_loop.txt
 # ARGS ?= maps/medium/03_priority_puzzle.txt
 # ARGS ?= maps/hard/01_maze_nightmare.txt
-# ARGS ?= maps/hard/02_capacity_hell.txt
+ARGS ?= maps/hard/02_capacity_hell.txt
 # ARGS ?= maps/hard/03_ultimate_challenge.txt
 # ARGS ?= maps/challenger/01_the_impossible_dream.txt
 
