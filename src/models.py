@@ -24,8 +24,8 @@ class MovimentCost(Enum):
     because they are never entered.
     """
 
-    NORMAL = 9
-    PRIORITY = 10
+    NORMAL = 10
+    PRIORITY = 9
     RESTRICTED = 20
 
 
