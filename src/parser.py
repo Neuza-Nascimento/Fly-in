@@ -95,7 +95,7 @@ class Parse:
 
             self._verify_map()
         except ParseError as e:
-            raise ParseError(e)
+            raise ParseError(f"{e}")
         except FileNotFoundError:
             raise FileNotFoundError(f"File {self.name_file} not found")
 
