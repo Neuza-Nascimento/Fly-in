@@ -95,7 +95,7 @@ class Parse:
 
             self._verify_map()
         except ParseError as e:
-            raise ParseError(f'Error {e}')
+            raise ParseError(e)
         except FileNotFoundError:
             raise FileNotFoundError(f"File {self.name_file} not found")
 
@@ -272,7 +272,7 @@ class Parse:
 
         if z1 not in self.zones or z2 not in self.zones:
             raise ParseError(f"Error in line {line}: zone "
-                             f"'{z1}' or '{z2}' not exits")
+                             f"'{z1}' or '{z2}' not exit")
 
         if z1 == z2:
             raise ParseError(f"Error in line {line}:"
@@ -283,8 +283,12 @@ class Parse:
         if pair in self.duplicated_connections:
             raise ParseError(f"Error in line {line}: connection duplicated")
         self.duplicated_connections.append(pair)
-
-        max_link = int(metadata.get("max_link_capacity", 1))
+        
+        try:
+            max_link = int(metadata.get("max_link_capacity", 1))
+        except ValueError:
+            raise ParseError(f"Error in line {line}: max_link_capacity must be" 
+                             " int")
         if max_link < 1:
             raise ParseError(
                 f"Error in line {line}: max_link_capacity must be positive")
