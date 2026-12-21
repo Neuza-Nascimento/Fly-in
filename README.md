@@ -2,6 +2,12 @@
 
 # Fly-in
 
+<div align="center">
+   
+![Fly-in](https://i.giphy.com/jCXruLiF9zoofTkmpo.gif)
+
+</div>
+
 ## Description
 
 Fly-in is a drone routing system written in Python. Given a map of connected zones, it moves a fleet of drones from a single start hub to a single end hub in as few simulation turns as possible, while respecting zone types, zone capacity and connection capacity.
