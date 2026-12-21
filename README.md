@@ -1,10 +1,10 @@
 *This project has been created as part of the 42 curriculum by nedo-nas.*
 
 # Fly-in
-
+  
 <div align="center">
-   
-![Fly-in](https://i.giphy.com/jCXruLiF9zoofTkmpo.gif)
+
+  <img src="https://i.giphy.com/jCXruLiF9zoofTkmpo.gif" alt="Fly-in" width="300">
 
 </div>
 
